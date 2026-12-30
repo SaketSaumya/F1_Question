@@ -1,0 +1,15 @@
+/* The Ask page, on top of season.css. */
+.sky{background:linear-gradient(180deg,#d6e8ff,#eef5ff)}.sky .intro{color:#424a57}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#form{display:flex;gap:8px;margin-top:clamp(24px,3vw,40px);background:#fff;border-radius:99px;padding:8px;max-width:820px;box-shadow:0 8px 30px #0b3a7a1f}
+#form:focus-within{outline:3px solid var(--act);outline-offset:2px}
+#q{flex:1;border:0;background:none;font:inherit;font-size:19px;color:inherit;padding:0 18px;height:48px;outline:0}#q::placeholder{color:var(--sub)}
+#send{border:0;border-radius:99px;background:var(--act);color:#fff;font-weight:600;padding:0 28px;height:48px}#send:disabled{opacity:.5;cursor:default}
+#say{min-height:25px;margin-top:14px;max-width:76ch}#ideas button{background:#ffffffb8;font-size:15px;padding:8px 16px;text-align:left}#ideas button:hover{background:#fff}#ideas button:disabled{opacity:.5;cursor:default}
+.text{font-size:clamp(19px,1.9vw,23px);line-height:1.4;margin-top:10px;max-width:62ch;white-space:pre-line;text-wrap:pretty}
+.scroll{overflow-x:auto;margin-top:18px}.scroll table{margin:0;width:auto;min-width:min(100%,520px)}
+.scroll td,.scroll td:first-child,.scroll td:nth-child(2){width:auto;max-width:360px;color:inherit;padding-right:28px;overflow:hidden;text-overflow:ellipsis}.scroll th{padding-right:28px}.scroll .num{padding-right:28px}
+.scroll a{color:var(--act);text-decoration:none}.cite{margin-top:14px;font-size:15px}.cite a{color:var(--act)}.cite li{padding:3px 0}
+details{margin-top:18px;font-size:14px;color:var(--sub)}summary{cursor:pointer;width:max-content}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--grey);border-radius:10px;padding:12px 14px;margin:10px 0 4px;color:var(--ink);font:13px/1.5 ui-monospace,Menlo,monospace}
+@media(max-width:520px){#form{border-radius:24px;flex-direction:column}#q{flex:none;font-size:17px}}

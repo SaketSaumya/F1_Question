@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>F1 Question: history</title>
+<link rel="stylesheet" href="season.css"><link rel="stylesheet" href="history.css">
+</head><body>
+<div class="banner"><div class="in"><h1>F1<br> Question</h1><div class="tracks" id="tracks" aria-hidden="true"></div></div></div>
+<header><div class="in">
+ <nav aria-label="Main"><a href="/">Season</a><a href="history.html" aria-current="page">History</a><a href="ask.html">Ask</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="in">
+ <h2 class="title" id="title"></h2>
+ <p class="intro sub" id="text">Every world champion since 1950, marked in their team’s colour. Select a season to see how it was won.</p>
+ <div class="wall" id="wall" role="group" aria-label="Seasons, labelled with the champion"></div>
+</div></section>
+
+<section class="band grey" id="season"><div class="in">
+ <h2 id="st" aria-live="polite"></h2><p class="intro sub" id="ss"></p>
+ <div class="pick left"><button id="prev" aria-label="Previous season">‹</button><label><select id="year" aria-label="Season"></select></label><button id="next" aria-label="Next season">›</button></div>
+ <div class="tile"><div class="season" style="margin-top:0"><div>
+  <h3>Points behind the leader</h3><p class="note" id="gn"></p>
+  <svg id="gap" role="img" aria-label="Points behind the championship leader after each race, for the top six"></svg>
+ </div><div><h3 id="sh"></h3><ol class="stand" id="stand"></ol><button class="link" id="more" aria-expanded="false">Show all drivers</button></div></div></div>
+ <div class="split">
+  <div class="tile"><h3>Races</h3><p class="note">Select a race to see its result.</p><table><thead><tr><th></th><th>Grand Prix</th><th>Winner</th></tr></thead><tbody id="races"></tbody></table></div>
+  <div class="tile" id="rtile"><h3 id="rt" aria-live="polite"></h3><p class="note" id="rs"></p><table><thead><tr><th></th><th>Driver</th><th>Team</th><th class="num">Grid</th><th class="num">Time</th></tr></thead><tbody id="result"></tbody></table><p class="note" id="rn"></p><a class="link" id="charts" hidden>Open lap charts</a><button class="link" id="here" hidden>Compare laps at this track across years</button></div>
+ </div>
+ <div class="tile" id="mtile"><h3 style="margin-bottom:14px">Constructors’ championship</h3><div id="makers"></div></div>
+</div></section>
+
+<section class="band dark" id="years"><div class="in">
+ <h2>Same track, different years</h2><p class="intro sub">Choose a track, then up to four laps from any season since 2018. A track appears once for each layout, so every lap covers the same road.</p><p class="note" id="lapsay" role="status"></p>
+ <div class="pick left"><label><select id="track" aria-label="Track"></select></label></div>
+ <div class="slots" id="lapslots"></div>
+ <div class="cmp" id="cmp"><div>
+  <h3>Speed</h3><svg id="speed" tabindex="0" role="slider" aria-label="Point on the lap"></svg>
+  <h3 id="dh"></h3><svg id="delta" role="img" aria-label="Time gap to the first lap, by distance"></svg>
+ </div><div><h3>On track</h3>
+  <div class="seg" id="views" role="group" aria-label="Track view"><button data-v="best">Quickest</button><button data-v="laps">Laps together</button></div>
+  <p class="note" id="vn"></p><svg id="map" role="img"></svg>
+  <div class="play" id="play"><button id="go"></button><input type="range" id="clock" min="0" step="any"><output id="now"></output><select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option></select></div>
+  <div class="live" id="live"></div></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>All-time records</h2>
+ <div class="tools"><div class="seg light" id="who" role="group" aria-label="Drivers or teams"><button data-v="drivers">Drivers</button><button data-v="teams">Teams</button></div>
+ <div class="seg light" id="what" role="group" aria-label="Record"><button data-v="titles">Titles</button><button data-v="wins">Wins</button><button data-v="podiums">Podiums</button><button data-v="poles">Poles</button><button data-v="starts">Starts</button></div>
+ <div class="seg light" id="how" role="group" aria-label="Count"><button data-v="total">Total</button><button data-v="share">Share of starts</button></div></div>
+ <p class="note" id="bn" style="margin:16px 0 8px"></p><div id="bars"></div>
+</div></section>
+
+<section class="band dark"><div class="in">
+ <h2>Compare careers</h2><p class="intro sub">Line up as many as four drivers from any era, race by race from their first start.</p>
+ <div class="slots" id="careers"></div><datalist id="names"></datalist>
+ <div class="seg" id="metric" role="group" aria-label="What to compare"><button data-v="wins">Wins</button><button data-v="podiums">Podiums</button><button data-v="poles">Poles</button></div>
+ <svg id="career" tabindex="0" role="slider" aria-label="Number of starts"></svg>
+ <div class="live" id="tally"></div>
+</div></section>
+</main>
+<footer class="band grey"><div class="in">The Indianapolis 500 counted towards the championship from 1950 to 1960 and is included. Gaps inside a lap are estimated from car telemetry, and laps with unreliable telemetry are left out; lap times are official. Data: <a href="https://github.com/f1db/f1db">F1DB</a> (CC BY 4.0) and <a href="https://huggingface.co/datasets/Igor-Moreira/f1-lab-data">F1 Lab Data</a>. Unofficial, for personal use; not affiliated with Formula 1.</div></footer>
+<script type="module" src="history.js"></script>
+</body></html>

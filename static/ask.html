@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>F1 Question: ask</title>
+<link rel="stylesheet" href="season.css"><link rel="stylesheet" href="ask.css">
+</head><body>
+<div class="banner"><div class="in"><h1>F1<br> Question</h1><div class="tracks" id="tracks" aria-hidden="true"></div></div></div>
+<header><div class="in">
+ <nav aria-label="Main"><a href="/">Season</a><a href="history.html">History</a><a href="ask.html" aria-current="page">Ask</a></nav>
+</div></header>
+<main>
+<section class="band sky"><div class="in">
+ <h2 class="title">Ask about any race since 1950</h2>
+ <p class="intro">Answers come from the results, laps and FIA rules on this computer, and each one shows what it was based on.</p>
+ <form id="form"><label class="hide" for="q">Your question</label><input id="q" maxlength="500" autocomplete="off" required placeholder="Who has won Monaco most often?"><button id="send">Ask</button></form>
+ <p id="say" role="status"></p>
+ <div class="chips" id="ideas" role="group" aria-label="Example questions"></div>
+</div></section>
+<section class="band grey" id="talk" hidden><div class="in">
+ <div class="head"><h2>Answers</h2><button class="link" id="clear">Start a new conversation</button></div>
+ <div id="answers"></div>
+</div></section>
+</main>
+<footer class="band"><div class="in">Answers are written by Google’s Gemini and can be wrong, so check the table or article under each one. Your question, the recent conversation and the data looked up for it go to Google, which may use them to improve its products and have people review them. Don’t include anything private. Data: <a href="https://github.com/f1db/f1db">F1DB</a> (CC BY 4.0), <a href="https://huggingface.co/datasets/Igor-Moreira/f1-lab-data">F1 Lab Data</a> and the <a href="https://www.fia.com/regulation/category/110">FIA regulations</a>. Unofficial, for personal use; not affiliated with Formula 1.</div></footer>
+<script type="module" src="ask.js"></script>
+</body></html>

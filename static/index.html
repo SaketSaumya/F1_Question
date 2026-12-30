@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>F1 Question</title>
+<link rel="stylesheet" href="season.css">
+</head><body>
+<div class="banner"><div class="in"><h1>F1<br> Question</h1><div class="tracks" id="tracks" aria-hidden="true"></div></div></div>
+<header><div class="in">
+ <nav aria-label="Main"><a href="/" aria-current="page">Season</a><a href="history.html">History</a><a href="ask.html">Ask</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="in">
+ <h2 class="title" id="title"></h2>
+ <p class="intro sub" id="text"></p>
+ <div class="season"><div>
+  <h3>Points behind the leader</h3><p class="note">Select a race to see its laps, qualifying and results below.</p>
+  <svg id="gap" role="img" aria-label="Points behind the championship leader after each race, for the final top six"></svg>
+  <div class="strip" id="strip" role="group" aria-label="Races, labelled with the winner"></div>
+  <div class="pick"><button id="prev" aria-label="Previous race">‹</button><label><select id="race" aria-label="Race"></select></label><button id="next" aria-label="Next race">›</button></div>
+ </div><div><h3 id="sh"></h3><ol class="stand" id="stand"></ol><button class="link" id="more" aria-expanded="false">Show all drivers</button></div></div>
+</div></section>
+
+<section class="band grey" id="weekend"><div class="in">
+ <h2 id="rt" aria-live="polite"></h2>
+ <div class="seg" id="event" role="group" aria-label="Which race"><button data-e="R">Grand Prix</button><button data-e="S">Sprint</button></div>
+ <p class="intro sub" id="rs"></p>
+ <div class="tile" id="lapt"><div class="head"><h3>Position by lap</h3><span class="sub" id="lapn"></span></div>
+  <p class="note">Move across the chart to see the order on any lap. Select drivers below it to highlight them. This is the order on track; time penalties are added after the finish.</p>
+  <svg id="lapc" tabindex="0" role="slider" aria-label="Lap"></svg>
+  <div class="chips" id="chips" role="group" aria-label="Running order. Select a driver to highlight"></div></div>
+ <p class="tile" id="nolaps" hidden>Lap times and telemetry for this race aren’t available.</p>
+ <div class="pair" id="pair">
+  <div class="tile"><h3 id="qt"></h3><table><thead><tr><th></th><th>Driver</th><th class="num"><span class="sq">S</span>Q1</th><th class="num"><span class="sq">S</span>Q2</th><th class="num"><span class="sq">S</span>Q3</th></tr></thead><tbody id="quali"></tbody></table><p class="note">Bold marks the quickest time in each part.</p></div>
+  <div class="tile"><h3 id="et"></h3><table><thead><tr><th></th><th>Driver</th><th class="num">Grid</th><th class="num">Time</th></tr></thead><tbody id="res"></tbody></table></div>
+ </div>
+ <div class="tile" id="tyret"><h3 style="margin-bottom:14px">Tyres</h3><div id="tyres"></div><div class="ax"><span>Lap 1</span><span id="last"></span></div></div>
+</div></section>
+
+<section class="band dark" id="compare"><div class="in">
+ <h2>Compare laps</h2><p class="intro sub" id="ci"></p>
+ <div class="slots" id="slots"></div>
+ <div class="cmp"><div>
+  <h3>Speed</h3><svg id="speed" tabindex="0" role="slider" aria-label="Point on the lap"></svg>
+  <h3 id="dh"></h3><svg id="delta" role="img" aria-label="Time gap to the first lap, by distance"></svg>
+ </div><div><h3>On track</h3>
+  <div class="seg three" id="views" role="group" aria-label="Track view"><button data-v="best">Quickest</button><button data-v="laps">Laps together</button><button data-v="race">Full race</button></div>
+  <p class="note" id="vn"></p>
+  <svg id="map" role="img"></svg>
+  <div class="play" id="play"><button id="go"></button><input type="range" id="clock" min="0" step="any"><output id="now"></output><select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></div>
+  <ol class="field" id="field" aria-label="Order on track"></ol>
+  <div class="live" id="live"></div></div></div>
+</div></section>
+
+<section class="band" id="cons"><div class="in"><h2 id="th" style="margin-bottom:28px"></h2><div id="teams"></div></div></section>
+</main>
+<footer class="band grey"><div class="in">Gaps inside a lap are estimated from car telemetry, and laps with unreliable telemetry are left out; lap times are official. Data: <a href="https://github.com/f1db/f1db">F1DB</a> (CC BY 4.0) and <a href="https://huggingface.co/datasets/Igor-Moreira/f1-lab-data">F1 Lab Data</a>. Unofficial, for personal use; not affiliated with Formula 1.</div></footer>
+<script type="module" src="season.js"></script>
+</body></html>
