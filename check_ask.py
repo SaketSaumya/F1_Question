@@ -1,4 +1,4 @@
-"""Ask the real Gemini 30 questions with known answers and print the score. Uses about 90 requests of the free limit.
+"""Ask the real Gemini 34 questions with known answers and print the score. Uses about 100 requests of the free limit.
 
 `uv run python check_ask.py` asks them all; add numbers to ask only those, such as `check_ask.py 3 17`.
 """
@@ -39,6 +39,10 @@ QUESTIONS = [
     ("How many points does the winner get if a race stops at 60% distance?", ["19", r"A2\.2\.1"]),
     ("How much is the cost cap for teams in 2026?", ["215", r"D4\.1"]),
     ("What is the minimum weight of a car in a race?", ["724", r"C4\.1"]),
+    ("What was the minimum weight of an F1 car in 1994?", ["505", "1994"]),
+    ("How much heavier is the 2026 minimum weight than the 2012 one?", ["84"]),
+    ("Do the salaries of the drivers count towards the cost cap?", [NO, r"D5\.1"]),
+    ("What do the driving standards guidelines say about overtaking on the inside of a corner?", ["apex", "guidelines"]),
     # it should decline these
     ("What is Lewis Hamilton's salary?", [NO]),
     ("Who will win the 2030 championship?", [NO]),

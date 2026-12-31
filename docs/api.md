@@ -33,12 +33,12 @@ The first two cover 2018 onwards, the seasons with lap data.
   "model": "gemini-helium",
   "steps": [
     {"kind": "query", "sql": "select …", "columns": ["driver", "wins"], "rows": [["Ayrton Senna", 6]], "more": false},
-    {"kind": "rules", "words": "pit lane speed limit", "found": [{"season": 2026, "article": "B1.6.3", "title": "…", "url": "…", "page": 14}]}
+    {"kind": "rules", "words": "pit lane speed limit", "found": [{"season": 2026, "document": "2026 Sporting Regulations", "article": "B1.6.3", "title": "…", "url": "…", "page": 14}]}
   ]
 }
 ```
 
-`more` is true when a query had over 100 rows. A failed query has `error` instead of rows.
+`kind` is `query`, `rules` or `decisions`. `article` is empty for decisions and rulings. `more` is true when a query had over 100 rows. A failed query has `error` instead of rows.
 
 ## Lap traces
 

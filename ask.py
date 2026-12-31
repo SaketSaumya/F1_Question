@@ -12,6 +12,7 @@ from pathlib import Path
 import psycopg
 
 from ingest import DB
+from rules import question_vector
 
 HERE = Path(__file__).parent
 URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
@@ -23,10 +24,13 @@ resting = {}  # model: when to try it again
 TOOLS = [{"type": "function", "function": {"name": name, "description": text, "parameters": {
     "type": "object", "properties": fields, "required": needed}}} for name, text, fields, needed in (
     ("query", "Run one PostgreSQL SELECT and get its rows.", {"sql": {"type": "string"}}, ["sql"]),
-    ("rules", "Search the FIA Formula 1 regulations.", {
-        "words": {"type": "string", "description": "Words the rulebook would use"},
+    ("rules", "Search the FIA's Formula 1 regulations, Sporting Code and stewards' guidelines for one season.", {
+        "words": {"type": "string", "description": "What to look for, in the words the rulebook would use"},
         "season": {"type": "integer", "description": "Season of the rules; leave out for the current one"},
-        "section": {"type": "string", "enum": list("ABCDEF"), "description": "Leave out to search all sections"}}, ["words"]))]
+        "section": {"type": "string", "enum": list("ABCDEF"), "description": "Leave out to search all sections and the Sporting Code"}}, ["words"]),
+    ("decisions", "Search the F1 stewards' decisions and the FIA court's rulings.", {
+        "words": {"type": "string", "description": "What happened, with the Grand Prix, car number or team if known"},
+        "season": {"type": "integer", "description": "Leave out to search every season"}}, ["words"]))]
 
 
 class Unavailable(Exception):
@@ -58,16 +62,34 @@ def query(sql):
     return {"columns": columns, "rows": rows[:ROWS], "more": len(rows) > ROWS}
 
 
-def rules(words, season=None, section=None):
+def passages(words, kinds, season=None, section=None):
+    """The best passages of the FIA's documents, by the words they share with the search and, counted double, by how close their meaning is."""
     with reader() as conn:
         rows = conn.execute("""
             WITH wanted AS (SELECT replace(plainto_tsquery('english', %(words)s)::text, '&', '|')::tsquery AS q),
-                 chosen AS (SELECT coalesce(%(season)s::int, (SELECT max(year) FROM f1db.race WHERE date <= current_date)) AS season)
-            SELECT r.season, r.article, r.title, r.url, r.page, r.body FROM fia.rule r, wanted, chosen
-            WHERE r.words @@ q AND r.season = chosen.season AND (%(section)s::text IS NULL OR r.section = %(section)s)
-            ORDER BY ts_rank_cd(r.words, q, 1) + ts_rank(r.words, q) DESC LIMIT %(parts)s""",
-            {"words": words, "season": season, "section": section, "parts": PARTS}).fetchall()
-    return [dict(zip(("season", "article", "title", "url", "page", "text"), row)) for row in rows]
+                 passage AS (SELECT p.id, p.words, p.embedding FROM fia.passage p JOIN fia.document d USING (url) WHERE d.kind = ANY(%(kinds)s)
+                     AND (%(season)s::int IS NULL OR d.season = %(season)s) AND (%(section)s::text IS NULL OR d.section = %(section)s)),
+                 found AS (
+                     (SELECT id, 1 AS weight, row_number() OVER (ORDER BY ts_rank_cd(words, q, 1) + ts_rank(words, q) DESC) AS place FROM passage, wanted
+                         WHERE words @@ q ORDER BY place LIMIT 50)
+                     UNION ALL
+                     (SELECT id, 2, row_number() OVER (ORDER BY embedding <=> %(vector)s::vector) AS place FROM passage ORDER BY place LIMIT 50)),
+                 best AS (SELECT id, sum(weight / (60.0 + place)) AS score FROM found GROUP BY id ORDER BY score DESC LIMIT %(parts)s)
+            SELECT d.season, d.title, p.article, p.title, d.url, p.page, p.body
+            FROM best JOIN fia.passage p USING (id) JOIN fia.document d USING (url) ORDER BY score DESC""",
+            {"words": words, "kinds": list(kinds), "season": season, "section": section, "parts": PARTS, "vector": question_vector(words)}).fetchall()
+    return [dict(zip(("season", "document", "article", "title", "url", "page", "text"), row)) for row in rows]
+
+
+def rules(words, season=None, section=None):
+    if season is None:
+        with reader() as conn:
+            season, = conn.execute("SELECT max(year) FROM f1db.race WHERE date <= current_date").fetchone()
+    return passages(words, ("regulations", "guidelines") if section else ("regulations", "guidelines", "code"), season, section)
+
+
+def decisions(words, season=None):
+    return passages(words, ("decision", "judgment"), season)
 
 
 def run(name, arguments):
@@ -79,11 +101,11 @@ def run(name, arguments):
             step = {"kind": "query", "sql": given["sql"]}
             step |= query(given["sql"])
             return {k: step[k] for k in ("columns", "rows", "more")}, step
-        if name == "rules":
-            found = rules(given["words"], given.get("season"), given.get("section"))
-            shown = [{k: r[k] for k in ("season", "article", "title", "url", "page")} for r in found]
-            read = [{k: r[k] for k in ("season", "article", "title", "text")} for r in found]
-            return read or "Nothing found. Try other words.", {"kind": "rules", "words": given["words"], "found": shown}
+        if name in ("rules", "decisions"):
+            found = rules(given["words"], given.get("season"), given.get("section")) if name == "rules" else decisions(given["words"], given.get("season"))
+            shown = [{k: r[k] for k in ("season", "document", "article", "title", "url", "page")} for r in found]
+            read = [{k: r[k] for k in ("document", "article", "title", "text") if r[k]} for r in found]
+            return read or "Nothing found. That season or section may not be loaded.", {"kind": name, "words": given["words"], "found": shown}
         return f"There is no tool called {name}.", None
     except psycopg.OperationalError as error:
         if not step or not isinstance(error, psycopg.errors.QueryCanceled):
@@ -124,9 +146,10 @@ def instructions():
     with reader() as conn:
         year, rnd, name = conn.execute("""SELECT r.year, r.round, g.full_name FROM f1db.race r JOIN f1db.grand_prix g ON g.id = r.grand_prix_id
             WHERE EXISTS (SELECT FROM f1db.race_result WHERE race_id = r.id) ORDER BY r.date DESC LIMIT 1""").fetchone()
-        seasons = [s for s, in conn.execute("SELECT DISTINCT season FROM fia.rule ORDER BY 1")]
+        held = conn.execute("""SELECT CASE kind WHEN 'regulations' THEN 'section ' || section ELSE kind END, string_agg(DISTINCT season::text, ', ')
+            FROM fia.document d WHERE EXISTS (SELECT FROM fia.passage p WHERE p.url = d.url) GROUP BY 1 ORDER BY 1""").fetchall()
     return (f"{(HERE / 'ask_guide.md').read_text()}\n## Now\n\nToday is {date.today():%d %B %Y}. The latest race in the database is round {rnd} of {year}, the {name}. "
-            f"Rules are loaded for {' and '.join(map(str, seasons))}.")
+            "The FIA documents loaded are, by season:\n" + "\n".join(f"- {what}: {seasons}" for what, seasons in held))
 
 
 def answer(question, earlier=()):

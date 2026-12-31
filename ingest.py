@@ -1,6 +1,7 @@
 """Download the F1 datasets and the FIA's rules and load them into PostgreSQL. Safe to re-run after each race.
 
-Loads everything, or only the parts you name: `uv run python ingest.py rules`
+Loads everything, or only the parts you name: `uv run python ingest.py rules`. The stewards' decisions load only when named, with
+the seasons wanted or for the latest one: `uv run python ingest.py decisions 2025 2026`
 """
 
 import io
@@ -19,7 +20,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from huggingface_hub import snapshot_download
 
-from rules import load_rules
+from rules import load_decisions, load_rules
 
 DB = os.environ.get("DATABASE_URL", "postgresql:///f1")
 LAB = Path(__file__).parent / "data" / "f1-lab-data"
@@ -116,6 +117,9 @@ def let_ask_read():
 
 if __name__ == "__main__":
     jobs = {"f1db": load_f1db, "lab": load_lab, "rules": lambda: load_rules(DB)}
+    if sys.argv[1:2] == ["decisions"]:
+        seasons = [int(y) for y in sys.argv[2:]]
+        jobs, sys.argv = {"decisions": lambda: load_decisions(DB, *seasons)}, sys.argv[:2]
     if unknown := set(sys.argv[1:]) - set(jobs):
         sys.exit(f"Unknown part: {', '.join(unknown)}. Choose from {', '.join(jobs)}.")
     try:

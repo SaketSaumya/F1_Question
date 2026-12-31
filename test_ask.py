@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 import app
 import ask
 from ingest import DB
-from rules import articles, newest
+import rules
 
 client = TestClient(app.app, raise_server_exceptions=False)
 
@@ -128,11 +128,59 @@ def test_rules_search(words, article):
     assert article in [r["article"] for r in ask.rules(words, 2026)]
 
 
+@pytest.mark.parametrize("words, season, article", [  # everyday words that the articles do not use, and older rulebooks
+    ("How heavy must the car be?", 2026, "C4.1"), ("When do lapped cars get to unlap themselves?", 2026, "B5.13.4"),
+    ("Is the driver's salary part of the budget cap?", 2026, "D5.1.1"), ("minimum weight of the car", 2009, "4.1"),
+])
+def test_rules_search_by_meaning(words, season, article):
+    assert article in [r["article"] for r in ask.rules(words, season)]
+
+
+def test_rules_keep_to_their_season():
+    assert {r["season"] for r in ask.rules("safety car", 2012)} == {2012}
+    assert {r["season"] for r in ask.rules("safety car")} == {max(r["season"] for r in ask.rules("safety car"))}
+    assert ask.rules("safety car", 1960) == []
+
+
+def test_court_rulings():
+    found = ask.decisions("McLaren confidential Ferrari information", 2007)
+    assert found and all(r["document"].startswith("International Court of Appeal") for r in found)
+
+
 def test_rules_reading():
     site = "/system/files/documents/fia_2026_f1_regulations_-_section_"
     html = "".join(f'<a href="{site}{f}">' for f in ("b_sporting_-_iss01_-_2024-10-17.pdf", "b_sporting_-_iss_08_-_2026-08-05_7.pdf", "b_sporting_-_iss_06_-_2026-04-28.pdf"))
-    assert newest(html) == {(2026, "B"): f"https://www.fia.com{site}b_sporting_-_iss_08_-_2026-08-05_7.pdf"}
+    assert rules.newest(html) == {(2026, "B"): f"https://www.fia.com{site}b_sporting_-_iss_08_-_2026-08-05_7.pdf"}
     head, long = "SECTION B\nIssue 09\n", "Cars must be driven with care at all times. " * 3
-    got = articles([f"{head}ARTICLE B1: GENERAL\nB1.1 Conduct\nB1.1.1 Drivers\n{long}", f"{head}{long}\nAPPENDIX B5: APPROVED CHANGES TO SECTION B\nB1.1.1 Drivers\n{long}"], "B")
+    got = rules.articles([f"{head}ARTICLE B1: GENERAL\nB1.1 Conduct\nB1.1.1 Drivers\n{long}", f"{head}{long}\nAPPENDIX B5: APPROVED CHANGES TO SECTION B\nB1.1.1 Drivers\n{long}"], "B")
     assert [(a, page) for a, _, page, _ in got] == [("B1.1.1", 1), ("B1.1.1", 2)]
     assert got[0][1] == "ARTICLE B1: GENERAL › B1.1 Conduct › B1.1.1 Drivers"
+
+
+def test_older_rules_reading():
+    def text(n):
+        who = "the driver named " + "abcdefg"[n - 1] * 3
+        return (f"2007 F1 Sporting Regulations {n} of 39\n{n}) \xa0INCIDENTS {who.upper()}\n{n}.1 Duties of {who}\n" + f"Every car must be driven with care by {who}. " * 3
+                + f"\n{n}.2 Les pilotes et {who}\n" + "La voiture et les pilotes sont dans la zone pour une course. " * 3)
+    got = rules.articles([text(n) for n in range(1, 8)])
+    assert [a for a, *_ in got] == [f"{n}.1" for n in range(1, 8)] and "F1 Sporting" not in got[0][3]
+    assert got[2][1] == "3) INCIDENTS THE DRIVER NAMED CCC › 3.1 Duties of the driver named ccc"
+    # numbers that begin again in each article
+    long = "All fuel tanks must be rubber bladders. " * 3
+    assert [a for a, *_ in rules.articles([f"ARTICLE 6 : FUEL TANKS\n4.1. All fuel\n{long}\nAppendix 3 of these rules\n4.2) The tank\n{long}"])] == ["6.4.1", "6.4.2"]
+
+
+def test_document_lists(monkeypatch):
+    decision = '<a href="/a/{0}.pdf"><b>{0}</b> Published on 01.12.19</a>'
+    got = rules.decisions("".join(decision.format(t) for t in ("Doc 5 - Infringement - Car 6 - Unsafe act", "Pirelli Preview", "Infringement - Race deleted lap times", "Summons - Car 6")), 2026, "Qatar Grand Prix")
+    assert [d.title for d in got] == ["2026 Qatar Grand Prix: Doc 5 - Infringement - Car 6 - Unsafe act"]
+    assert [d.url for d in rules.decisions(decision.format("Decision - within 107%"), 2024, "Dutch Grand Prix")] == ["https://www.fia.com/a/Decision - within 107%25.pdf"]
+    item = '<div class="list-item"><div class="title">{}</div><span class="date-display-single">30.08.{}</span><a href="/j/{}.pdf">Download file</a></div>'
+    got = rules.judgments(item.format("Hearing of Tuesday 30 August 1994", "94", "a") + item.format("Hearing - 2025 GT Cup", "25", "b") + item.format("ICA decision - 2025 GT Cup", "25", "c"))
+    assert [(d.season, d.url[-5:]) for d in got] == [(1994, "a.pdf"), (2025, "b.pdf")]
+    listed = rules.regulations("")
+    assert len({(d.season, d.section) for d in listed if d.kind == "regulations"}) == 43 and {d.season for d in listed} >= {1982, 2000, 2006, 2017}
+    # the list of rulings is read until a page holds nothing new
+    lists = [item.format("Hearing of 2026", "26", "d"), item.format("Hearing of 2025", "25", "e"), "<p>No more</p>"]
+    monkeypatch.setattr(rules, "page", lambda url: lists[int(url.split("=")[1])])
+    assert [len(rules.rulings(known)) for known in ((), {"https://www.fia.com/j/d.pdf"})] == [2, 1]
